@@ -1,12 +1,10 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
-import type { GuideQuestion } from '../shared/themes';
 
 export type EventName =
-  | 'first_login' | 'charge_explained' | 'still_unsure' | 'bill_resolved' | 'hello_sent' | 'problem_assessed' | 'maintenance_submitted';
-export interface AppEvent { name: EventName; day: number; detail: string; question?: GuideQuestion }
+  | 'first_login' | 'charge_explained' | 'still_unsure' | 'bill_resolved' | 'problem_assessed' | 'maintenance_submitted';
+export interface AppEvent { name: EventName; day: number; detail: string }
 
 export const ACTIVE_WINDOW_DAYS = 21;
-// A hello is practice. Counting it would raise the number without helping anyone.
 const REAL_TASKS: EventName[] = ['bill_resolved', 'maintenance_submitted'];
 const KEY = 'glasspine-events';
 
@@ -42,8 +40,6 @@ export class Progress {
   }
 
   done(name: EventName) { return this.events().some((e) => e.name === name); }
-  track(name: EventName, day: number, detail = '', question?: GuideQuestion) {
-    this.events.update((all) => [...all, { name, day, detail, question }]);
-  }
+  track(name: EventName, day: number, detail = '') { this.events.update((all) => [...all, { name, day, detail }]); }
   reset() { this.events.set([]); }
 }

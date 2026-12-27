@@ -2,7 +2,6 @@ import { PercentPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DAYS, MAX_CONTACT_INCREASE, MAX_MISSED, SCENARIOS, TARGET_LIFT, evaluate, rate } from '../../shared/experiment';
 import { Funnel } from '../funnel';
-import { ThemesView } from '../themes-view';
 import { Progress } from '../progress';
 
 const W = 640, H = 260, LEFT = 44, RIGHT = 120, TOP = 14, BOTTOM = 34, MAX = 0.5;
@@ -10,10 +9,10 @@ const x = (day: number) => LEFT + (day / 21) * (W - LEFT - RIGHT);
 const y = (v: number) => H - BOTTOM - (v / MAX) * (H - TOP - BOTTOM);
 
 @Component({
-  imports: [Funnel, PercentPipe, ThemesView],
+  imports: [Funnel, PercentPipe],
   template: `
     <h1>Is it <em>working</em>?</h1>
-    <p><strong>Active</strong> means two different real tasks finished in the first 21 days. Logging in or sending a practice request doesn’t count.</p>
+    <p><strong>Active</strong> means two different real tasks finished in the first 21 days. Logging in doesn’t count.</p>
 
     <section>
       <h2>This demo resident</h2>
@@ -27,8 +26,6 @@ const y = (v: number) => H - BOTTOM - (v / MAX) * (H - TOP - BOTTOM);
     </section>
 
     <section><app-funnel /></section>
-
-    <section><app-themes /></section>
 
     <section>
       <h2>The experiment</h2>

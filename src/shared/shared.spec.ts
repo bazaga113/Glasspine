@@ -1,4 +1,3 @@
-import { HISTORY, rankThemes } from './themes';
 import { CHARGES, LEASE } from './lease';
 import { checkSafety } from './safety';
 import { SCENARIOS, evaluate } from './experiment';
@@ -37,17 +36,5 @@ describe('funnel', () => {
   it('hides a split that contains a small group', () => {
     expect(canShow(BY_AGE)).toBe(true);
     expect(canShow({ ...BY_AGE, groups: [{ label: 'x', counts: [49, 40, 30, 20, 10], medianDays: 1 }] })).toBe(false);
-  });
-});
-
-describe('question themes', () => {
-  it('ranks unresolved themes and suggests fixes only for repeat problems', () => {
-    const flagged = rankThemes(HISTORY, []).filter((t) => t.flagged);
-    expect(flagged.map((t) => t.theme)).toEqual(['fees', 'rent', 'rules', 'utilities']);
-    expect(flagged.every((t) => t.fix)).toBe(true);
-  });
-  it('counts each demo question once, including repeats', () => {
-    const [fees] = rankThemes([], [{ theme: 'fees', settled: true }, { theme: 'fees', settled: true }, { theme: 'fees', settled: false }]);
-    expect(fees).toMatchObject({ asked: 3, askedAgain: 1, unsettled: 1, flagged: false });
   });
 });

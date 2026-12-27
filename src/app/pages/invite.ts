@@ -15,7 +15,7 @@ import { Progress, deviceType } from '../progress';
       <p class="asked">Text message to {{ resident.name }}</p>
       <blockquote>
         Hi {{ resident.name }}, welcome to {{ resident.property }}. Your first bill is {{ total | currency: 'USD' : 'symbol' : '1.0-0' }}, <strong>due {{ due }}</strong>.
-        Set up your account now to see what each charge is for and pay on time.
+        Set up your account now to pay on time.
       </blockquote>
       <button (click)="open()">Set up my account</button>
       <p>Prefer to talk? <button class="link" [disabled]="called()" (click)="called.set(true)">{{ called() ? 'Call requested*' : 'Ask for a call' }}</button>

@@ -1,23 +1,19 @@
 import { Component, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import type { Reply, Triage } from '../../shared/guide';
-import { EMERGENCY_LINE, EXAMPLE_PROBLEM, RESIDENT } from '../../shared/lease';
-import { checkSafety } from '../../shared/safety';
+import { EMERGENCY_LINE, EXAMPLE_PROBLEM } from '../../shared/lease';
 import { GuideApi } from '../guide-api';
 import { Progress } from '../progress';
 import { SourceNote } from '../source-note';
 
+const DAY = 11;
+
 @Component({
   imports: [RouterLink, SourceNote],
   template: `
-    <p class="day">Day {{ day }} of the lease</p>
-    @if (practiceFirst) {
-      <h1>Get to know <em>maintenance</em></h1>
-      <p>Send the practice request below, so you know how it works when you need it. Already have a real problem? Describe it here.</p>
-    } @else {
-      <h1>Something wrong <em>at home</em>?</h1>
-      <p>Describe it, and Guide will help you decide how urgent it is and write the request.</p>
-    }
+    <p class="day">Day 11 of the lease</p>
+    <h1>Something wrong <em>at home</em>?</h1>
+    <p>Describe it, and Guide will help you decide how urgent it is and write the request.</p>
     <p class="safety">Smell gas, see fire, or feel unsafe? Leave and call 911. 24-hour line: <strong>{{ line }}</strong></p>
 
     <form (submit)="$event.preventDefault(); assess(problem.value)">
@@ -28,30 +24,6 @@ import { SourceNote } from '../source-note';
         <button type="button" class="link" (click)="problem.value = example">Use the example</button>
       </div>
     </form>
-
-    @if (!busy() && !reply()) {
-      <section aria-live="polite">
-        @if (progress.done('hello_sent')) {
-          <h2>Practice request sent*</h2>
-          <p>That’s all there is to it, {{ resident.name }}. When something breaks, describe it above. Guide will suggest how urgent it is and fill in the request for you.</p>
-          <p>You’ll hear back within 5 business days, or 1 if it’s urgent.</p>
-          @if (practiceFirst) { <a class="button" routerLink="/maintenance">Skip ahead to day 11</a> }
-        } @else if (practicing()) {
-          <p class="urgency">Practice: no repair needed</p>
-          <h2>Your request</h2>
-          <p>This is what a request looks like. Check it, change anything you like, then send it.</p>
-          <label for="p-title">Title</label>
-          <input #pTitle id="p-title" value="Hello from {{ resident.unit }} (practice)" />
-          <label for="p-details">Details</label>
-          <textarea #pDetails id="p-details" rows="3">Hi, I’m {{ resident.name }}. I just moved in and I’m trying this out. Nothing needs fixing!</textarea>
-          <button (click)="sendPractice(pTitle.value + '. ' + pDetails.value, problem)">Send practice request</button>
-        } @else {
-          <h2>Nothing broken? Say hello</h2>
-          <p>New here? Send a practice request to get to know the tool before you need it. It’s marked as practice, so nobody will be sent out.</p>
-          <button class="secondary" (click)="practicing.set(true)">Try a practice request</button>
-        }
-      </section>
-    }
 
     <div aria-live="polite">
       @if (busy()) { <p class="panel">Checking how urgent this is…</p> }
@@ -93,11 +65,6 @@ import { SourceNote } from '../source-note';
 export class Maintenance {
   private readonly api = inject(GuideApi);
   protected readonly progress = inject(Progress);
-  /** The /practice route is the same page on day 2, opened on the practice request. */
-  protected readonly practiceFirst: boolean = inject(ActivatedRoute).snapshot.data['practice'] ?? false;
-  protected readonly day = this.practiceFirst ? 2 : 11;
-  protected readonly practicing = signal(this.practiceFirst);
-  protected readonly resident = RESIDENT;
   protected readonly line = EMERGENCY_LINE;
   protected readonly example = EXAMPLE_PROBLEM;
   protected readonly labels = { emergency: 'Emergency: act now', urgent: 'Urgent: within 1 business day', routine: 'Routine: within 5 business days' };
@@ -116,22 +83,11 @@ export class Maintenance {
     const reply = await this.api.triage(text);
     this.reply.set(reply);
     this.busy.set(false);
-    if (reply.result) this.progress.track('problem_assessed', this.day, `${reply.source}, ${reply.result.urgency}`,
-      { theme: reply.result.theme, settled: true });
-  }
-
-  /** A hazard typed into the practice form is treated as real. */
-  protected sendPractice(text: string, problem: HTMLTextAreaElement) {
-    if (checkSafety(text)) {
-      problem.value = text;
-      this.assess(text);
-    } else {
-      this.progress.track('hello_sent', this.day, 'practice, not counted');
-    }
+    if (reply.result) this.progress.track('problem_assessed', DAY, `${reply.source}, ${reply.result.urgency}`);
   }
 
   protected submit(reply: Reply<Triage>) {
     this.sent.set(true);
-    this.progress.track('maintenance_submitted', this.day, reply.result?.urgency ?? 'not assessed');
+    this.progress.track('maintenance_submitted', DAY, reply.result?.urgency ?? 'not assessed');
   }
 }

@@ -20,35 +20,21 @@ describe('App', () => {
     expect(harness.routeNativeElement?.textContent).toMatch(/due March 19/i);
   });
 
-  it('routes unanswered bill questions to the manager', async () => {
+  it('lets a resident ask the manager, then pay, as one task', async () => {
     const harness = await RouterTestingHarness.create('/welcome');
     const page = harness.routeNativeElement!;
     const click = async (text: string) => {
       [...page.querySelectorAll('button')].find((b) => b.textContent?.includes(text))!.click();
       await harness.fixture.whenStable();
     };
-    await click('My bill makes sense');
-    expect(page.textContent).toContain('First bill sorted');
     await click('I still have questions');
-    expect(page.textContent).not.toContain('First bill sorted');
     expect(page.querySelector<HTMLTextAreaElement>('#help')?.value).toContain('Hi Carlos');
     await click('Send to Carlos');
     expect(page.textContent).toContain('Carlos has your question');
-    expect(TestBed.inject(Progress).events().map((e) => e.name)).toEqual(['bill_resolved', 'still_unsure', 'bill_resolved']);
-  });
-
-  it('lets a new resident practice without counting it as a real task', async () => {
-    const harness = await RouterTestingHarness.create('/practice');
-    const page = harness.routeNativeElement!;
-    const click = async (text: string) => {
-      [...page.querySelectorAll('button')].find((b) => b.textContent?.includes(text))!.click();
-      await harness.fixture.whenStable();
-    };
-    expect(page.querySelector<HTMLTextAreaElement>('#p-details')?.value).toContain('Melissa');
-    await click('Send practice request');
-    expect(page.textContent).toContain('Practice request sent');
-    expect(TestBed.inject(Progress).events()).toMatchObject([{ name: 'hello_sent', day: 2 }]);
-    expect(TestBed.inject(Progress).tasksDone()).toEqual([]);
+    await click('Pay $3,167');
+    expect(page.textContent).toContain('Paid* $3,167');
+    expect(TestBed.inject(Progress).events().map((e) => e.detail)).toEqual(['without asking Guide', 'asked manager', 'paid']);
+    expect(TestBed.inject(Progress).tasksDone()).toEqual(['bill_resolved']);
   });
 
   it('counts a resident as active only after two different real tasks in 21 days', () => {

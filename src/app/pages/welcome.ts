@@ -74,22 +74,23 @@ const DAY = 2;
       </section>
     }
 
-    @if (progress.done('bill_resolved') && (!helpOpen() || contacted())) {
+    @if (paid() || askedPerson()) {
       <section class="done">
-        <p><strong>{{ confirmed() ? 'First bill sorted.' : manager + ' has your question.' }}</strong> That’s one real task done.</p>
-        @if (!practiced()) { <p>Next, see how maintenance works before you need it.</p> }
+        <p><strong>{{ paid() ? 'Paid* ' + amount + '.' : manager + ' has your question.' }}</strong> That’s one real task done.</p>
         <div class="row choices">
-          @if (!practiced()) { <a class="button" routerLink="/practice">Try a practice request</a> }
-          <a class="button" [class.secondary]="!practiced()" routerLink="/maintenance">Skip ahead to day 11</a>
-          @if (confirmed() && !helpOpen()) { <button class="link" (click)="stillUnsure()">I still have questions</button> }
+          <a class="button" routerLink="/maintenance">Skip ahead to day 11</a>
+          @if (!paid()) { <button class="secondary" (click)="pay()">Pay {{ amount }}</button> }
+          @else if (!helpOpen()) { <button class="link" (click)="stillUnsure()">I still have questions</button> }
         </div>
       </section>
     } @else {
       <div class="row choices">
-        <button (click)="makesSense()">My bill makes sense</button>
+        <button (click)="pay()">Pay {{ amount }}</button>
         @if (!helpOpen()) { <button class="secondary" (click)="stillUnsure()">I still have questions</button> }
       </div>
     }
+
+    <aside><strong>Flow, not features.</strong> The information already exists but is hard to reach. This moves the existing Glasspine Guide to where worry starts: the first bill.</aside>
   `,
 })
 export class Welcome {
@@ -100,6 +101,7 @@ export class Welcome {
   protected readonly due = BILL_DUE;
   protected readonly charges = CHARGES;
   protected readonly total = CHARGES.reduce((sum, c) => sum + c.amount, 0);
+  protected readonly amount = `$${this.total.toLocaleString('en-US')}`;
   protected readonly question = questionFor;
   protected readonly busy = signal(false);
   protected readonly asked = signal('');
@@ -109,8 +111,9 @@ export class Welcome {
   protected readonly helpOpen = signal(false);
   protected readonly helpDraft = signal('');
   protected readonly contacted = signal<'message' | 'call' | null>(null);
-  protected readonly practiced = computed(() => this.progress.done('hello_sent'));
-  protected readonly confirmed = computed(() => !this.progress.events().some((e) => e.name === 'bill_resolved' && e.detail !== 'confirmed'));
+  private readonly outcomes = computed(() => this.progress.events().filter((e) => e.name === 'bill_resolved').map((e) => e.detail));
+  protected readonly paid = computed(() => this.outcomes().includes('paid'));
+  protected readonly askedPerson = computed(() => this.outcomes().some((o) => o.startsWith('asked')));
 
   /** Goes straight to a person. If Guide already drafted a message, use that one. */
   protected stillUnsure() {
@@ -123,9 +126,10 @@ export class Welcome {
     setTimeout(() => document.getElementById(drafted ? 'draft' : 'help')?.focus());
   }
 
-  protected makesSense() {
-    this.helpOpen.set(false);
-    if (!this.progress.done('bill_resolved')) this.progress.track('bill_resolved', DAY, 'confirmed');
+  /** Records the task only. No card details, no money. */
+  protected pay() {
+    if (!this.contacted()) this.helpOpen.set(false);
+    this.progress.track('bill_resolved', DAY, 'paid');
   }
 
   protected contact(how: 'message' | 'call') {
@@ -143,8 +147,7 @@ export class Welcome {
     const reply = await this.api.ask(text);
     this.reply.set(reply);
     this.busy.set(false);
-    if (reply.result) this.progress.track('charge_explained', DAY, `${reply.source}, ${reply.result.covered ? 'in lease' : 'not in lease'}`,
-      { theme: reply.result.theme, settled: reply.result.covered });
+    if (reply.result) this.progress.track('charge_explained', DAY, `${reply.source}, ${reply.result.covered ? 'in lease' : 'not in lease'}`);
   }
 
   protected send() {
