@@ -1,1 +1,14 @@
-<router-outlet />
+<header>
+  <span class="brand">Glasspine Resident</span>
+  <nav aria-label="Main">
+    <a routerLink="/invite" routerLinkActive="on" ariaCurrentWhenActive="page">Invite</a>
+    <a routerLink="/welcome" routerLinkActive="on" ariaCurrentWhenActive="page">First bill</a>
+    <a routerLink="/maintenance" routerLinkActive="on" ariaCurrentWhenActive="page">Maintenance</a>
+    <a routerLink="/insights" routerLinkActive="on" ariaCurrentWhenActive="page">Is it working?</a>
+  </nav>
+</header>
+<main><router-outlet /></main>
+<footer>
+  <p>* Demo only. Calls, messages and requests aren’t sent to anyone.</p>
+  <p>Prototype. The resident, lease, bill and results are invented, and names are placeholders. Not a WEX product.</p>
+</footer>
