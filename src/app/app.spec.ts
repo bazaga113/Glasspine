@@ -1,12 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { App } from './app';
 import { routes } from './app.routes';
+import { Gate } from './gate';
 import { Progress } from './progress';
 
 describe('App', () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
   });
 
@@ -35,6 +38,22 @@ describe('App', () => {
     expect(page.textContent).toContain('Paid* $3,167');
     expect(TestBed.inject(Progress).events().map((e) => e.detail)).toEqual(['without asking Guide', 'asked manager', 'paid']);
     expect(TestBed.inject(Progress).tasksDone()).toEqual(['bill_resolved']);
+  });
+
+  it('stays locked until it is unlocked', async () => {
+    const fixture = TestBed.createComponent(App);
+    const gate = TestBed.inject(Gate);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('#password')).not.toBeNull();
+    expect(page.querySelector('nav')).toBeNull();
+    expect(await gate.tryPassword('')).toBe(false);
+    expect(await gate.tryPassword('nope')).toBe(false);
+    expect(gate.open()).toBe(false);
+    sessionStorage.setItem('glasspine-unlocked', 'yes');
+    gate.open.set(true);
+    await fixture.whenStable();
+    expect(page.querySelector('nav')).not.toBeNull();
   });
 
   it('counts a resident as active only after two different real tasks in 21 days', () => {

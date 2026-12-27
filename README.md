@@ -12,7 +12,7 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 npm start
 ```
 
-Open http://localhost:4200. To use a key, copy `.env.example` to `.env` and put it there. The key stays on the local server and never reaches the browser.
+Open http://localhost:4200. It asks for a password, which is in the submission email. To use a key, copy `.env.example` to `.env` and put it there. The key stays on the local server and never reaches the browser.
 
 Each answer says whether it is live. Without credentials, the five **Explain** buttons and the maintenance example show answers labeled as samples; anything else says Guide is unavailable.
 

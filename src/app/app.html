@@ -1,3 +1,4 @@
+@if (gate.open()) {
 <header>
   <span class="brand">Glasspine Resident</span>
   <nav aria-label="Main">
@@ -12,3 +13,18 @@
   <p>* Demo only. No money moves, and calls, messages and requests aren’t sent to anyone.</p>
   <p>Prototype. The resident, lease, bill and results are invented, and names are placeholders. Not a WEX product.</p>
 </footer>
+} @else {
+<main class="gate">
+  <h1>Glasspine <em>Resident</em></h1>
+  <section>
+    <form (submit)="$event.preventDefault(); unlock(password.value)">
+      <label for="password">Password</label>
+      <div class="row">
+        <input #password id="password" type="password" autocomplete="current-password" [attr.aria-invalid]="wrong()" aria-describedby="password-error" />
+        <button>Open demo</button>
+      </div>
+      <p id="password-error" role="alert">{{ wrong() ? 'That password isn’t right. Try again.' : '' }}</p>
+    </form>
+  </section>
+</main>
+}

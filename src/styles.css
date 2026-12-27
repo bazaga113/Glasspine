@@ -45,7 +45,7 @@ td.lag small { display: block; color: var(--ink); font-weight: 400; }
 td.lag + td { padding-left: .6rem; }
 
 label { display: block; font-weight: 700; margin: .75rem 0 .35rem; }
-input:not([type]), textarea { width: 100%; font: inherit; color: inherit; padding: .75rem .95rem; border: 1px solid #7b8894; border-radius: 12px; background: #fff; }
+input:not([type]), input[type='password'], textarea { width: 100%; font: inherit; color: inherit; padding: .75rem .95rem; border: 1px solid #7b8894; border-radius: 12px; background: #fff; }
 ::placeholder { color: #687682; opacity: 1; }
 .row { display: flex; gap: 1rem; align-items: center; }
 .row input { flex: 1; min-width: 0; }
@@ -91,3 +91,6 @@ button.secondary:hover, .button.secondary:hover { background: var(--red); color:
 .choices { flex-wrap: wrap; margin-top: 1.5rem; }
 .done .choices { margin-top: .75rem; }
 aside { border-left: 4px solid var(--teal); padding: .1rem 0 .1rem 1rem; margin: 2rem 0 0; font-size: .95rem; }
+.gate { max-width: 30rem; padding-top: 15vh; }
+#password-error { margin: .5rem 0 0; color: var(--red-dark); }
+#password-error:empty { margin: 0; }
