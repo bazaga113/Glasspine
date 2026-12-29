@@ -99,7 +99,21 @@ async function reply<T>(live: () => Promise<T>, sample: T | undefined, lang: Lan
 
 const known = (ids: string[]) => [...new Set(ids)].filter((id) => LEASE.some((c) => c.id === id));
 
-function ask(text: string, lang: Lang): Promise<Reply<Answer>> {
+/** Fixed rules, run before anything else on every page that takes a message. */
+function emergency(text: string, lang: Lang) {
+  const hit = checkSafety(text, lang);
+  if (!hit) return null;
+  return {
+    hazard: hit.hazard,
+    why: `${hit.hazard}. ${lang === 'es' ? 'Lo detectó una regla de seguridad fija, sin esperar a la IA.' : 'This was caught by a fixed safety rule, without waiting for AI.'}`,
+    doNow: [...hit.steps, `${lang === 'es' ? 'Después llame a la línea de mantenimiento de 24 horas' : 'Then call the 24-hour maintenance line'}: ${EMERGENCY_LINE}.`],
+    clauseIds: ['9.2'],
+  };
+}
+
+async function ask(text: string, lang: Lang): Promise<Reply<Answer>> {
+  const hit = emergency(text, lang);
+  if (hit) return { source: 'rule', result: { answer: hit.why, doNow: hit.doNow, clauseIds: hit.clauseIds, covered: true, managerDraft: null } };
   return reply(async () => {
     const a = await callGuide(ASK, lang, text, AnswerSchema);
     const clauseIds = known(a.clauseIds);
@@ -111,19 +125,10 @@ function ask(text: string, lang: Lang): Promise<Reply<Answer>> {
 }
 
 async function triage(text: string, lang: Lang): Promise<Reply<Triage>> {
-  const hit = checkSafety(text, lang);
+  const hit = emergency(text, lang);
   if (hit) {
-    return {
-      source: 'rule',
-      result: {
-        kind: 'repair',
-        urgency: 'emergency',
-        why: `${hit.hazard}. ${lang === 'es' ? 'Lo detectó una regla de seguridad fija, sin esperar a la IA.' : 'This was caught by a fixed safety rule, without waiting for AI.'}`,
-        doNow: [...hit.steps, `${lang === 'es' ? 'Después llame a la línea de mantenimiento de 24 horas' : 'Then call the 24-hour maintenance line'}: ${EMERGENCY_LINE}.`],
-        clauseIds: ['9.2'],
-        request: { title: hit.hazard, details: text },
-      },
-    };
+    const { hazard, ...advice } = hit;
+    return { source: 'rule', result: { kind: 'repair', urgency: 'emergency', ...advice, request: { title: hazard, details: text } } };
   }
   return reply(async () => {
     const t = await callGuide(TRIAGE, lang, text, TriageSchema);

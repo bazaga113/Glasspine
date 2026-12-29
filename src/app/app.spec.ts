@@ -102,6 +102,21 @@ describe('App', () => {
     expect(TestBed.inject(Progress).tasksDone()).toHaveLength(tasks);
   });
 
+  it('shows emergency steps on the first bill page', async () => {
+    vi.spyOn(TestBed.inject(GuideApi), 'ask').mockResolvedValue({ source: 'rule', result: { answer: 'Possible gas leak.', doNow: ['Leave the unit now.'], clauseIds: ['9.2'], covered: true, managerDraft: null } });
+    const harness = await RouterTestingHarness.create('/welcome');
+    const page = harness.routeNativeElement!;
+    page.querySelector<HTMLInputElement>('#q')!.value = 'I smell gas';
+    page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await harness.fixture.whenStable();
+    expect(page.querySelector('.urgency.emergency')?.textContent).toContain('Emergency: act now');
+    expect(page.querySelector('.panel li')?.textContent).toContain('Leave the unit now.');
+    expect(TestBed.inject(Progress).events().map((e) => e.detail)).toEqual(['rule, emergency']);
+    [...page.querySelectorAll('button')].find((b) => b.textContent?.includes('I still have questions'))!.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector<HTMLTextAreaElement>('#help')?.value).not.toContain('gas');
+  });
+
   it('stays locked until it is unlocked', async () => {
     const fixture = TestBed.createComponent(App);
     const gate = TestBed.inject(Gate);

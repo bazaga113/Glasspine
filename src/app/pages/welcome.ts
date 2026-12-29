@@ -47,7 +47,12 @@ const DAY = 2;
             <p class="asked">{{ asked() }}</p>
             @if (r.result; as a) {
               @if (!a.covered) { <p class="flag">{{ t('Your lease doesn’t settle this', 'Su contrato no aclara esto') }}</p> }
+              @if (a.doNow) { <p class="urgency emergency">{{ t('Emergency: act now', 'Emergencia: actúe ya') }}</p> }
               <p>{{ a.answer }}</p>
+              @if (a.doNow) {
+                <h2>{{ t('Do now', 'Haga esto ahora') }}</h2>
+                <ul>@for (step of a.doNow; track $index) { <li>{{ step }}</li> }</ul>
+              }
               <app-source-note [source]="r.source" [clauseIds]="a.clauseIds" [note]="r.note" />
               @if (a.managerDraft) {
                 <label for="draft">{{ t('Message to ' + manager + ', your property manager', 'Mensaje para ' + manager + ', de la administración') }}</label>
@@ -125,7 +130,8 @@ export class Welcome {
   }
 
   private newHelpDraft() {
-    const about = this.asked() ? `: ${this.asked()}` : '. ';
+    // An emergency is not a bill question, so it stays out of the message to the manager.
+    const about = this.asked() && this.reply()?.source !== 'rule' ? `: ${this.asked()}` : '. ';
     return this.t(`Hi ${MANAGER}, I still have a question about my first bill${about}`, `Hola, ${MANAGER}. Todavía tengo una pregunta sobre mi primera factura${about}`);
   }
 
@@ -164,7 +170,8 @@ export class Welcome {
     this.sent.set(false);
     this.asked.set(text);
     const reply = await this.load();
-    if (reply.result) this.progress.track('charge_explained', DAY, `${reply.source}, ${reply.result.covered ? 'in lease' : 'not in lease'}`);
+    if (reply.source === 'rule') this.progress.track('problem_assessed', DAY, 'rule, emergency');
+    else if (reply.result) this.progress.track('charge_explained', DAY, `${reply.source}, ${reply.result.covered ? 'in lease' : 'not in lease'}`);
   }
 
   private async load() {
