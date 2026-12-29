@@ -9,6 +9,12 @@ describe('safety rules', () => {
     'escalates: %s', (t) => expect(checkSafety(t)).not.toBeNull());
   it.each(['slow drip under the sink', 'smoke detector chirps once a minute', 'the gas stove burner will not light', 'fire extinguisher is missing'])(
     'leaves to Guide: %s', (t) => expect(checkSafety(t)).toBeNull());
+  it.each(['Huele a gas en la cocina', 'hay olor a gas', 'fuga de gas', 'Hay humo en el pasillo', 'se está quemando la estufa', 'hay un incendio', 'Incendio en la cocina',
+    'salen chispas del enchufe', 'sonó la alarma de monóxido de carbono', 'el baño se está inundando', 'inundación', 'se reventó un tubo', 'tubería rota', 'salen aguas negras'])(
+    'escalates in Spanish: %s', (t) => expect(checkSafety(t, 'es')?.steps[0]).toMatch(/Salga|Lleve|Cierre/));
+  it.each(['goteo lento debajo del fregadero', 'el detector de humo pita cada minuto', 'la estufa de gas no enciende', 'falta el extintor de incendios', '¿Cómo te llamas?'])(
+    'leaves to Guide in Spanish: %s', (t) => expect(checkSafety(t, 'es')).toBeNull());
+  it('catches Spanish hazards while the page is in English', () => expect(checkSafety('huele a gas')?.hazard).toBe('Possible gas leak'));
 });
 
 describe('decision rule', () => {

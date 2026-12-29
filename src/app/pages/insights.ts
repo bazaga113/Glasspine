@@ -2,7 +2,9 @@ import { PercentPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DAYS, MAX_CONTACT_INCREASE, MAX_MISSED, SCENARIOS, TARGET_LIFT, evaluate, rate } from '../../shared/experiment';
 import { Funnel } from '../funnel';
+import { Language } from '../language';
 import { Progress } from '../progress';
+import { StepTracker } from '../step-tracker';
 
 const W = 640, H = 260, LEFT = 44, RIGHT = 120, TOP = 14, BOTTOM = 34, MAX = 0.5;
 const x = (day: number) => LEFT + (day / 21) * (W - LEFT - RIGHT);
@@ -10,19 +12,36 @@ const y = (v: number) => H - BOTTOM - (v / MAX) * (H - TOP - BOTTOM);
 
 @Component({
   imports: [Funnel, PercentPipe],
+  host: { lang: 'en' }, // Written for the team, so it isn't translated.
   template: `
+    @if (lang() === 'es') { <p class="simulated" lang="es">Esta página es para el equipo y solo está en inglés.</p> }
     <h1>Is it <em>working</em>?</h1>
-    <p><strong>Active</strong> means two different real tasks finished in the first 21 days. Logging in doesn’t count.</p>
+    <p><strong>Active</strong> means two different real tasks finished in the first 21 days. Logging in or sending feedback doesn’t count.</p>
 
     <section>
       <h2>This demo resident</h2>
       <p class="big">{{ progress.active() ? 'Active' : 'Not active yet' }} <small>{{ progress.tasksDone().length }} of 2 tasks</small></p>
+      @if (tracker.started()) {
+        <div class="scroll"><table>
+          <caption>Effort per step, tracked live in this demo</caption>
+          <thead><tr><th scope="col">Step</th><th scope="col">Time spent</th><th scope="col">Stops before finishing</th><th scope="col">Finished</th></tr></thead>
+          <tbody>
+            @for (s of tracker.steps(); track s.label) {
+              <tr><th scope="row">{{ s.label }}</th>
+                @if (s.starts) { <td>{{ time(s.seconds) }}</td><td>{{ s.stops }}</td><td>{{ s.finished ? '✓ Yes' : 'Not yet' }}</td> }
+                @else { <td colspan="3">Not started</td> }</tr>
+            }
+          </tbody>
+        </table></div>
+        <p class="asked">Time counts only while the page is open and in use. A stop is leaving the page or switching away before finishing. Only totals are kept, not clicks or typing.</p>
+      }
       @if (progress.events().length) {
         <ul class="events">
           @for (e of progress.events(); track $index) { <li>Day {{ e.day }}: <code>{{ e.name }}</code> <span>{{ e.detail }}</span></li> }
         </ul>
-        <button class="link" (click)="progress.reset()">Reset the demo</button>
-      } @else { <p>Nothing recorded yet. Start with the invite.</p> }
+      }
+      @if (tracker.started() || progress.events().length) { <button class="link" (click)="progress.reset(); tracker.reset()">Reset the demo</button> }
+      @else { <p>Nothing recorded yet. Start with the invite.</p> }
     </section>
 
     <section><app-funnel /></section>
@@ -64,7 +83,7 @@ const y = (v: number) => H - BOTTOM - (v / MAX) * (H - TOP - BOTTOM);
       </details>
 
       <h3>What decides it</h3>
-      <table>
+      <div class="scroll"><table>
         <thead><tr><th>Check</th><th>Result</th><th>Needed</th><th></th></tr></thead>
         <tbody>
           <tr><th scope="row">Increase in active residents</th>
@@ -77,13 +96,15 @@ const y = (v: number) => H - BOTTOM - (v / MAX) * (H - TOP - BOTTOM);
             <td>{{ scenario().managerContactChange > 0 ? '+' : '' }}{{ scenario().managerContactChange | percent }}</td>
             <td>+{{ maxContact | percent }} or less</td><td class="met">{{ scenario().managerContactChange <= maxContact ? '✓ Met' : '✗ Not met' }}</td></tr>
         </tbody>
-      </table>
+      </table></div>
       <p>Buildings are assigned at random, because neighbors talk. Today’s active residents may simply be keener, so comparing them with inactive ones can’t show what caused the difference.</p>
     </section>
   `,
 })
 export class Insights {
   protected readonly progress = inject(Progress);
+  protected readonly tracker = inject(StepTracker);
+  protected readonly lang = inject(Language).lang;
   protected readonly scenarios = SCENARIOS;
   protected readonly scenario = signal(SCENARIOS[0]);
   protected readonly result = computed(() => evaluate(this.scenario()));
@@ -112,6 +133,8 @@ export class Insights {
   protected readonly ticks = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
   protected readonly dayTicks = [0, 7, 14, 21];
   protected readonly target = TARGET_LIFT; protected readonly maxMissed = MAX_MISSED; protected readonly maxContact = MAX_CONTACT_INCREASE;
+
+  protected time(s: number) { return s < 60 ? `${s} sec` : `${Math.floor(s / 60)} min ${s % 60} sec`; }
 
   protected pts(v: number) { return `${v >= 0 ? '+' : '−'}${Math.abs(v * 100).toFixed(1)} pts`; }
 

@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
 
 export type EventName =
-  | 'first_login' | 'charge_explained' | 'still_unsure' | 'bill_resolved' | 'problem_assessed' | 'maintenance_submitted';
+  | 'first_login' | 'charge_explained' | 'still_unsure' | 'bill_resolved' | 'problem_assessed' | 'maintenance_submitted' | 'feedback_sent';
 export interface AppEvent { name: EventName; day: number; detail: string }
 
 export const ACTIVE_WINDOW_DAYS = 21;

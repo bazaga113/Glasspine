@@ -1,6 +1,6 @@
 import { DecimalPipe, PercentPipe } from '@angular/common';
 import { Component, computed, signal } from '@angular/core';
-import { BY_AGE, BY_DEVICE, EVERYONE, MIN_GROUP, TEST_FOR, canShow, compare, steps, sum } from '../shared/funnel';
+import { BY_AGE, BY_DEVICE, EFFORT, EVERYONE, MIN_GROUP, TEST_FOR, canShow, compare, steps, sum } from '../shared/funnel';
 
 const VIEWS = [
   { id: 'all', label: 'Everyone', split: EVERYONE },
@@ -27,6 +27,13 @@ const VIEWS = [
         }
       </ol>
       <p>Most of the loss comes before anyone sees the product: {{ neverIn | percent }} never log in. Those who do take a median of {{ medianDays }} days after signing.</p>
+      <h3>How hard each step is</h3>
+      <div class="scroll"><table>
+        <caption>Everyone who started the step, finished or not (simulated)</caption>
+        <thead><tr><th scope="col">Step</th><th scope="col">Median time spent</th><th scope="col">Average stops</th><th scope="col">What it suggests</th></tr></thead>
+        <tbody>@for (e of effort; track e.step) { <tr><th scope="row">{{ e.step }}</th><td>{{ e.medianMinutes }} min</td><td>{{ e.meanStops }}</td><td>{{ e.suggests }}</td></tr> }</tbody>
+      </table></div>
+      <p>The bars show <strong>where</strong> people drop off. Time and stops suggest <strong>why</strong>.</p>
     } @else if (!showable()) {
       <p>Hidden, because at least one group has fewer than {{ min }} residents.</p>
     } @else {
@@ -64,6 +71,7 @@ const VIEWS = [
 export class Funnel {
   protected readonly views = VIEWS;
   protected readonly view = signal(VIEWS[0]);
+  protected readonly effort = EFFORT;
   protected readonly min = MIN_GROUP;
   protected readonly tests = TEST_FOR;
   protected readonly medianDays = EVERYONE.groups[0].medianDays;

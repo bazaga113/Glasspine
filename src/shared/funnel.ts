@@ -31,6 +31,13 @@ export const BY_DEVICE: Split = {
   ],
 };
 
+/** Everyone who started the step, finished or not. Leaving out those who gave up would hide the worst steps. */
+export const EFFORT: { step: string; medianMinutes: number; meanStops: number; suggests: string }[] = [
+  { step: LOGIN, medianMinutes: 4, meanStops: 2.1, suggests: 'Trying but getting stuck. Check for sign-in errors.' },
+  { step: TASK, medianMinutes: 7, meanStops: 1.4, suggests: 'Slow and unsure. Explain the bill where they are.' },
+  { step: 'Second real task', medianMinutes: 2, meanStops: 0.3, suggests: 'Easy once there. They need a reason to come back.' },
+];
+
 /** The test follows from the step where people stop, never from who they are. */
 export const TEST_FOR: Record<string, string> = {
   Invited: 'send the invite automatically at signing',

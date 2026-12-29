@@ -1,17 +1,18 @@
 @if (gate.open()) {
 <header>
   <span class="brand">Glasspine Resident</span>
-  <nav aria-label="Main">
-    <a routerLink="/invite" routerLinkActive="on" ariaCurrentWhenActive="page">Invite</a>
-    <a routerLink="/welcome" routerLinkActive="on" ariaCurrentWhenActive="page">First bill</a>
-    <a routerLink="/maintenance" routerLinkActive="on" ariaCurrentWhenActive="page">Maintenance</a>
-    <a routerLink="/insights" routerLinkActive="on" ariaCurrentWhenActive="page">Is it working?</a>
+  <nav [attr.aria-label]="t('Main', 'Principal')">
+    <a routerLink="/invite" routerLinkActive="on" ariaCurrentWhenActive="page">{{ t('Invite', 'Invitación') }}</a>
+    <a routerLink="/welcome" routerLinkActive="on" ariaCurrentWhenActive="page">{{ t('First bill', 'Primera factura') }}</a>
+    <a routerLink="/maintenance" routerLinkActive="on" ariaCurrentWhenActive="page">{{ t('Maintenance', 'Mantenimiento') }}</a>
+    <a routerLink="/insights" routerLinkActive="on" ariaCurrentWhenActive="page">{{ t('Is it working?', '¿Funciona?') }}</a>
   </nav>
+  <button class="link language" [attr.lang]="t('es', 'en')" (click)="language.toggle()">{{ t('Español', 'English') }}</button>
 </header>
 <main><router-outlet /></main>
 <footer>
-  <p>* Demo only. No money moves, and calls, messages and requests aren’t sent to anyone.</p>
-  <p>Prototype. The resident, lease, bill and results are invented, and names are placeholders. Not a WEX product.</p>
+  <aside><strong>{{ t('Mocked:', 'Simulado:') }}</strong> {{ t('The lease, bill and results are invented. Not a WEX product.', 'El contrato, la factura y los resultados son inventados. No es un producto de WEX.') }}<br />
+    * {{ t('No money moves, and calls, messages, requests and feedback aren’t sent to anyone.', 'No se mueve dinero, y las llamadas, los mensajes, las solicitudes y los comentarios no se envían a nadie.') }}</aside>
 </footer>
 } @else {
 <main class="gate">
