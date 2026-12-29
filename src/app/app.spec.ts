@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { Triage } from '../shared/guide';
+import { CHARGES, questionFor } from '../shared/lease';
 import { App } from './app';
 import { routes } from './app.routes';
 import { Gate } from './gate';
@@ -100,6 +101,17 @@ describe('App', () => {
     await harness.fixture.whenStable();
     expect(TestBed.inject(Progress).events().map((e) => e.name)).toEqual(['problem_assessed', event]);
     expect(TestBed.inject(Progress).tasksDone()).toHaveLength(tasks);
+  });
+
+  it('answers without a server, and catches emergencies in both languages', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    const api = TestBed.inject(GuideApi);
+    expect((await api.ask(questionFor(CHARGES[0]))).source).toBe('sample');
+    expect((await api.ask('Can I have a dog?')).source).toBe('unavailable');
+    expect((await api.triage('My door squeaks')).result?.urgency).toBe('urgent');
+    expect((await api.ask('I smell gas')).source).toBe('rule');
+    expect((await api.triage('Huele a gas')).result?.urgency).toBe('emergency');
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('shows emergency steps on the first bill page', async () => {

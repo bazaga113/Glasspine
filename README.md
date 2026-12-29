@@ -13,9 +13,9 @@ npm start
 
 Open http://localhost:4200. It asks for a password, which is in the submission email.
 
-Guide returns canned answers, labeled as samples: one for each **Explain** button, and the same leaking-sink example for every maintenance message. Fixed safety rules still catch emergencies on the first bill and maintenance pages.
+Guide returns canned answers from the browser, with no server needed, labeled as samples: one for each **Explain** button, and the same leaking-sink example for every maintenance message. Fixed safety rules still catch emergencies on the first bill and maintenance pages.
 
-Live Claude calls are written but untested, and off. To try them, copy `.env.example` to `.env`, set `GUIDE_LIVE=on`, and either run `ant auth login` ([ant CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)) or add an API key. The key stays on the local server and never reaches the browser.
+Live Claude calls are written but untested, and off. To try them, set `LIVE` to `true` in `src/shared/live.ts`, then either run `ant auth login` ([ant CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)) or copy `.env.example` to `.env` and add an API key. The key stays on the local server and never reaches the browser.
 
 The **Español** button switches the resident pages, Guide's answers and the safety rules to Spanish. "Is it working?" is for the team and stays in English.
 

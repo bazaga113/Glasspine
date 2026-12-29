@@ -1,7 +1,8 @@
-import type { Answer, Lang, Triage } from '../src/shared/guide.ts';
-import { CHARGES, questionFor } from '../src/shared/lease.ts';
+import type { Answer, Lang, Reply, Triage } from './guide.ts';
+import { CHARGES, EMERGENCY_LINE, questionFor } from './lease.ts';
+import { checkSafety } from './safety.ts';
 
-// Prewritten answers, used only for these exact inputs when no live call is possible.
+// Prewritten answers and fixed safety rules. They run in the browser, so the site needs no server.
 const clauses: Record<string, string[]> = { rent: ['3.1'], deposit: ['4.1'], movein: ['4.2'], utilities: ['6.1'], locker: [] };
 const text: Record<Lang, Record<string, string>> = {
   en: {
@@ -43,9 +44,47 @@ const triage: Record<Lang, Triage> = {
 };
 
 /** The question may be in either language; the answer comes back in the one asked for. */
-export function sampleAnswer(question: string, lang: Lang): Answer | undefined {
+function sampleAnswer(question: string, lang: Lang): Answer | undefined {
   const c = CHARGES.find((x) => question === questionFor(x, 'en') || question === questionFor(x, 'es'));
   return c && { answer: text[lang][c.id], clauseIds: clauses[c.id], covered: clauses[c.id].length > 0, managerDraft: c.id === 'locker' ? lockerDraft[lang] : null };
 }
-/** The same example whatever the message says. Emergencies are caught by the safety rules before this. */
-export const sampleTriage = (lang: Lang): Triage => triage[lang];
+/** Fixed rules, run before anything else on every page that takes a message. */
+function emergency(text: string, lang: Lang) {
+  const hit = checkSafety(text, lang);
+  if (!hit) return null;
+  return {
+    hazard: hit.hazard,
+    why: `${hit.hazard}. ${lang === 'es' ? 'Lo detectó una regla de seguridad fija, sin esperar a la IA.' : 'This was caught by a fixed safety rule, without waiting for AI.'}`,
+    doNow: [...hit.steps, `${lang === 'es' ? 'Después llame a la línea de mantenimiento de 24 horas' : 'Then call the 24-hour maintenance line'}: ${EMERGENCY_LINE}.`],
+    clauseIds: ['9.2'],
+  };
+}
+
+/** Set only when a safety rule catches an emergency. */
+export function askRule(text: string, lang: Lang): Reply<Answer> | null {
+  const hit = emergency(text, lang);
+  return hit && { source: 'rule', result: { answer: hit.why, doNow: hit.doNow, clauseIds: hit.clauseIds, covered: true, managerDraft: null } };
+}
+export function triageRule(text: string, lang: Lang): Reply<Triage> | null {
+  const hit = emergency(text, lang);
+  if (!hit) return null;
+  const { hazard, ...advice } = hit;
+  return { source: 'rule', result: { kind: 'repair', urgency: 'emergency', ...advice, request: { title: hazard, details: text } } };
+}
+
+export function cannedAnswer(text: string, lang: Lang): Reply<Answer> {
+  const result = sampleAnswer(text, lang) ?? null;
+  return askRule(text, lang) ?? {
+    source: result ? 'sample' : 'unavailable', result, note: lang === 'es'
+      ? 'Todavía no está conectada a Claude. Elija Explicar junto a un cargo para ver una respuesta preparada.'
+      : 'Not connected to Claude yet. Choose Explain beside a charge to see a prepared answer.',
+  };
+}
+/** The same example whatever the message says, unless a safety rule catches an emergency. */
+export function cannedTriage(text: string, lang: Lang): Reply<Triage> {
+  return triageRule(text, lang) ?? {
+    source: 'sample', result: triage[lang], note: lang === 'es'
+      ? 'Todos los mensajes reciben este mismo ejemplo hasta que se conecte a Claude.'
+      : 'Every message gets this same example until Claude is connected.',
+  };
+}

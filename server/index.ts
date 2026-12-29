@@ -4,14 +4,11 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 import type { Answer, Lang, Reply, Triage } from '../src/shared/guide.ts';
 import { CHARGES, EMERGENCY_LINE, LEASE, MANAGER, RESIDENT } from '../src/shared/lease.ts';
-import { checkSafety } from '../src/shared/safety.ts';
-import { sampleAnswer, sampleTriage } from './samples.ts';
+import { askRule, cannedAnswer, cannedTriage, triageRule } from '../src/shared/canned.ts';
 
 const PORT = Number(process.env['GUIDE_PORT'] ?? 4301);
 const MODEL = 'claude-opus-5-6';
 const MAX_INPUT = 1000;
-// Connecting to Claude is deferred. The live path stays in place behind this switch.
-const LIVE = process.env['GUIDE_LIVE'] === 'on';
 
 const AnswerSchema = z.object({
   answer: z.string(),
@@ -86,56 +83,32 @@ function reason(error: unknown, lang: Lang): string {
   return t('Guide could not make a live call. Check that Claude credentials are set up.', 'Guide no pudo hacer una llamada en vivo. Revise que las credenciales de Claude estén configuradas.');
 }
 
-/** Canned answers only, unless GUIDE_LIVE=on. Then: live call first, and the canned answer if that fails. */
-async function reply<T>(live: () => Promise<T>, sample: T | undefined, lang: Lang, note: string): Promise<Reply<T>> {
-  if (!LIVE) return { source: sample ? 'sample' : 'unavailable', result: sample ?? null, note };
+/** Live call first; the canned answer if that fails. */
+async function reply<T>(live: () => Promise<T>, canned: Reply<T>, lang: Lang): Promise<Reply<T>> {
   try {
     return { source: 'live', result: await live() };
   } catch (error) {
     console.error('[guide]', error instanceof Error ? error.message : error);
-    return { source: sample ? 'sample' : 'unavailable', result: sample ?? null, note: reason(error, lang) };
+    return { ...canned, note: reason(error, lang) };
   }
 }
 
 const known = (ids: string[]) => [...new Set(ids)].filter((id) => LEASE.some((c) => c.id === id));
 
-/** Fixed rules, run before anything else on every page that takes a message. */
-function emergency(text: string, lang: Lang) {
-  const hit = checkSafety(text, lang);
-  if (!hit) return null;
-  return {
-    hazard: hit.hazard,
-    why: `${hit.hazard}. ${lang === 'es' ? 'Lo detectó una regla de seguridad fija, sin esperar a la IA.' : 'This was caught by a fixed safety rule, without waiting for AI.'}`,
-    doNow: [...hit.steps, `${lang === 'es' ? 'Después llame a la línea de mantenimiento de 24 horas' : 'Then call the 24-hour maintenance line'}: ${EMERGENCY_LINE}.`],
-    clauseIds: ['9.2'],
-  };
-}
-
 async function ask(text: string, lang: Lang): Promise<Reply<Answer>> {
-  const hit = emergency(text, lang);
-  if (hit) return { source: 'rule', result: { answer: hit.why, doNow: hit.doNow, clauseIds: hit.clauseIds, covered: true, managerDraft: null } };
-  return reply(async () => {
+  return askRule(text, lang) ?? reply(async () => {
     const a = await callGuide(ASK, lang, text, AnswerSchema);
     const clauseIds = known(a.clauseIds);
     // An answer counts as covered only if it points at a clause that exists.
     return { ...a, clauseIds, covered: a.covered && clauseIds.length > 0 };
-  }, sampleAnswer(text, lang), lang, lang === 'es'
-    ? 'Todavía no está conectada a Claude. Elija Explicar junto a un cargo para ver una respuesta preparada.'
-    : 'Not connected to Claude yet. Choose Explain beside a charge to see a prepared answer.');
+  }, cannedAnswer(text, lang), lang);
 }
 
 async function triage(text: string, lang: Lang): Promise<Reply<Triage>> {
-  const hit = emergency(text, lang);
-  if (hit) {
-    const { hazard, ...advice } = hit;
-    return { source: 'rule', result: { kind: 'repair', urgency: 'emergency', ...advice, request: { title: hazard, details: text } } };
-  }
-  return reply(async () => {
+  return triageRule(text, lang) ?? reply(async () => {
     const t = await callGuide(TRIAGE, lang, text, TriageSchema);
     return { ...t, clauseIds: known(t.clauseIds) };
-  }, sampleTriage(lang), lang, lang === 'es'
-    ? 'Todos los mensajes reciben este mismo ejemplo hasta que se conecte a Claude.'
-    : 'Every message gets this same example until Claude is connected.');
+  }, cannedTriage(text, lang), lang);
 }
 
 async function readInput(req: IncomingMessage): Promise<{ text: string; lang: Lang } | null> {
